@@ -1,7 +1,7 @@
 # ============================================================
 # STOCK PRICE PREDICTION DASHBOARD - UPDATED VERSION
 # Includes model-loading recovery and user feedback
-# ============================================================
+# =============================================================
 
 from pathlib import Path
 from datetime import datetime
