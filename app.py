@@ -17,7 +17,7 @@ from sklearn.ensemble import RandomForestRegressor
 # -------------------- PAGE CONFIGURATION --------------------
 st.set_page_config(
     page_title="Stock Price Prediction",
-    page_icon="ðŸ“ˆ",
+    page_icon="",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -221,10 +221,10 @@ def get_model():
             loaded_model = joblib.load(MODEL_PATH)
             return loaded_model, "Saved model loaded successfully."
         except Exception as exc:
-            st.warning(
-                "The saved stock_model.pkl could not be loaded in this "
-                "deployment environment. A compatible Random Forest model "
-                f"will be trained from the CSV instead. Technical detail: {exc}"
+            st.info(
+                "The saved model is from a different library version. "
+                "This dashboard is using a newly trained Random Forest model "
+                "from your historical CSV, so you can continue making predictions."
             )
 
     X_train, y_train = make_training_frame(df)
@@ -248,7 +248,7 @@ except Exception as exc:
 
 # -------------------- TITLE --------------------
 st.markdown(
-    '<div class="title">ðŸ“ˆ Stock Price Prediction Dashboard</div>',
+    '<div class="title"> Stock Price Prediction Dashboard</div>',
     unsafe_allow_html=True,
 )
 st.markdown(
@@ -259,40 +259,40 @@ st.caption(f"Model status: {model_status}")
 st.divider()
 
 # -------------------- SIDEBAR INPUTS --------------------
-st.sidebar.title("âš™ï¸ Prediction Settings")
+st.sidebar.title(" Prediction Settings")
 st.sidebar.write("Enter stock information below to predict the closing price.")
 
-selected_date = st.sidebar.date_input("ðŸ“… Select Date")
+selected_date = st.sidebar.date_input(" Select Date")
 open_price = st.sidebar.number_input(
-    "ðŸŸ¢ Open Price", min_value=0.0, value=180.0, step=0.10
+    " Open Price", min_value=0.0, value=180.0, step=0.10
 )
 high_price = st.sidebar.number_input(
-    "ðŸ”º High Price", min_value=0.0, value=185.0, step=0.10
+    " High Price", min_value=0.0, value=185.0, step=0.10
 )
 low_price = st.sidebar.number_input(
-    "ðŸ”» Low Price", min_value=0.0, value=178.0, step=0.10
+    " Low Price", min_value=0.0, value=178.0, step=0.10
 )
 adj_close = st.sidebar.number_input(
-    "ðŸ’° Adjusted Close", min_value=0.0, value=182.0, step=0.10
+    " Adjusted Close", min_value=0.0, value=182.0, step=0.10
 )
 volume = st.sidebar.number_input(
-    "ðŸ“Š Trading Volume", min_value=0, value=25000000, step=100000
+    " Trading Volume", min_value=0, value=25000000, step=100000
 )
 predict_button = st.sidebar.button(
-    "ðŸš€ Predict Stock Price", use_container_width=True
+    " Predict Stock Price", use_container_width=True
 )
 st.sidebar.divider()
 
 # -------------------- DATASET METRICS --------------------
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("ðŸ“Š Total Records", len(df))
-col2.metric("ðŸ’° Latest Close", f"â‚¹ {df['Close'].iloc[-1]:.2f}")
-col3.metric("ðŸ“ˆ Highest Price", f"â‚¹ {df['High'].max():.2f}")
-col4.metric("ðŸ“‰ Lowest Price", f"â‚¹ {df['Low'].min():.2f}")
+col1.metric(" Total Records", len(df))
+col2.metric(" Latest Close", f"Rs  {df['Close'].iloc[-1]:.2f}")
+col3.metric(" Highest Price", f"Rs  {df['High'].max():.2f}")
+col4.metric(" Lowest Price", f"Rs  {df['Low'].min():.2f}")
 
 # -------------------- HISTORICAL PRICE --------------------
 st.divider()
-st.subheader("ðŸ“Š Historical Stock Price")
+st.subheader(" Historical Stock Price")
 historical_fig = px.line(
     df, x="Date", y="Close", title="Historical Closing Price",
     labels={"Date": "Date", "Close": "Closing Price"},
@@ -316,7 +316,7 @@ except Exception as exc:
     st.stop()
 
 st.divider()
-st.subheader("ðŸ¤– Actual vs Predicted Stock Price")
+st.subheader(" Actual vs Predicted Stock Price")
 prediction_fig = px.line(
     df, x="Date", y=["Close", "Predicted Close"],
     title="Actual vs Machine Learning Predicted Price",
@@ -345,15 +345,15 @@ if predict_button:
             percentage_change = (difference / open_price * 100) if open_price else 0.0
 
             st.divider()
-            st.subheader("ðŸŽ¯ Prediction Result")
+            st.subheader(" Prediction Result")
             r1, r2, r3 = st.columns(3)
-            r1.metric("ðŸ’° Predicted Close Price", f"â‚¹ {prediction:.2f}")
+            r1.metric(" Predicted Close Price", f"Rs  {prediction:.2f}")
             r2.metric(
-                "ðŸ“Š Expected Change", f"â‚¹ {difference:.2f}",
+                " Expected Change", f"Rs  {difference:.2f}",
                 f"{percentage_change:.2f}%",
             )
-            status = "ðŸ“ˆ Increase" if prediction > open_price else (
-                "ðŸ“‰ Decrease" if prediction < open_price else "âž¡ï¸ Stable"
+            status = " Increase" if prediction > open_price else (
+                " Decrease" if prediction < open_price else " Stable"
             )
             r3.metric("Prediction Status", status)
 
@@ -366,7 +366,7 @@ if predict_button:
                 [df[["Date", "Close", "Predicted Close"]], future_row],
                 ignore_index=True,
             )
-            st.subheader("ðŸ”® Historical + Future Prediction")
+            st.subheader(" Historical + Future Prediction")
             future_fig = px.line(
                 graph_data, x="Date", y=["Close", "Predicted Close"],
                 title="Historical & Future Predicted Stock Price",
@@ -376,11 +376,11 @@ if predict_button:
             st.plotly_chart(future_fig, use_container_width=True)
 
             if prediction > open_price:
-                st.success(f"ðŸ“ˆ The model predicts a closing price of â‚¹{prediction:.2f}.")
+                st.success(f" The model predicts a closing price of Rs {prediction:.2f}.")
             elif prediction < open_price:
-                st.warning(f"ðŸ“‰ The model predicts a closing price of â‚¹{prediction:.2f}.")
+                st.warning(f" The model predicts a closing price of Rs {prediction:.2f}.")
             else:
-                st.info(f"âž¡ï¸ The model predicts a closing price of â‚¹{prediction:.2f}.")
+                st.info(f" The model predicts a closing price of Rs {prediction:.2f}.")
             st.caption(
                 "Educational model output only; this is not a guaranteed market price "
                 "or investment recommendation."
@@ -390,16 +390,16 @@ if predict_button:
 
 # -------------------- MODEL INFORMATION --------------------
 st.divider()
-st.subheader("ðŸ“Š Model Information")
+st.subheader(" Model Information")
 m1, m2, m3 = st.columns(3)
-m1.metric("ðŸ¤– Algorithm", "Random Forest")
-m2.metric("ðŸŒ³ Number of Trees", "200")
-m3.metric("ðŸ“š Training Features", "6")
+m1.metric(" Algorithm", "Random Forest")
+m2.metric(" Number of Trees", "200")
+m3.metric(" Training Features", "6")
 
 # -------------------- FEATURE IMPORTANCE --------------------
 if hasattr(model, "feature_importances_"):
     st.divider()
-    st.subheader("ðŸ” Feature Importance")
+    st.subheader(" Feature Importance")
     importance_df = pd.DataFrame({
         "Feature": FEATURES,
         "Importance": model.feature_importances_,
@@ -413,10 +413,10 @@ if hasattr(model, "feature_importances_"):
 
 # -------------------- DATASET PREVIEW / DOWNLOAD --------------------
 st.divider()
-st.subheader("ðŸ“‹ Dataset Preview")
+st.subheader(" Dataset Preview")
 st.dataframe(df.tail(10), use_container_width=True)
 st.download_button(
-    label="â¬‡ï¸ Download Prediction Results",
+    label=" Download Prediction Results",
     data=df.to_csv(index=False).encode("utf-8"),
     file_name="stock_prediction_results.csv",
     mime="text/csv",
@@ -426,12 +426,12 @@ st.download_button(
 # USER FEEDBACK
 # ============================================================
 st.divider()
-st.subheader("ðŸ’¬ Share Your Feedback")
+st.subheader(" Share Your Feedback")
 st.write("Please rate your experience and tell us how we can improve this dashboard.")
 
 with st.form("user_feedback_form", clear_on_submit=True):
     rating = st.select_slider(
-        "â­ Your rating",
+        " Your rating",
         options=[1, 2, 3, 4, 5],
         value=5,
         format_func=lambda value: f"{value} star" + ("" if value == 1 else "s"),
@@ -446,7 +446,7 @@ with st.form("user_feedback_form", clear_on_submit=True):
         placeholder="Write your feedback here...",
         max_chars=2000,
     )
-    submitted = st.form_submit_button("ðŸ“¨ Submit Feedback", use_container_width=True)
+    submitted = st.form_submit_button(" Submit Feedback", use_container_width=True)
 
 if submitted:
     if not feedback_text.strip():
@@ -470,7 +470,7 @@ if submitted:
             st.error(f"Feedback could not be saved: {exc}")
 
 # -------------------- ADMIN FEEDBACK VIEW --------------------
-with st.expander("ðŸ” Admin: View Feedback"):
+with st.expander(" Admin: View Feedback"):
     try:
         admin_password = st.secrets.get("ADMIN_PASSWORD", "")
     except Exception:
@@ -505,7 +505,7 @@ with st.expander("ðŸ” Admin: View Feedback"):
                             use_container_width=True,
                         )
                         st.download_button(
-                            "â¬‡ï¸ Download feedback CSV",
+                            " Download feedback CSV",
                             data=feedback_df.to_csv(index=False).encode("utf-8"),
                             file_name="user_feedback.csv",
                             mime="text/csv",
@@ -525,7 +525,6 @@ st.caption(
     "restarts/redeployments. For durable feedback storage, connect a hosted database "
     "such as Supabase or Google Sheets."
 )
+
     
-
-
     
