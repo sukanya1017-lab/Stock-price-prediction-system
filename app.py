@@ -882,4 +882,6 @@ st.caption(
 
 st.caption(
     "Feedback is stored in a local CSV file. "
-    "Streamlit Cloud does not guarante
+    "Streamlit Cloud does not guarantee that local files "
+    "will persist across restarts or redeployments."
+)
