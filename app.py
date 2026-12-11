@@ -36,6 +36,11 @@ FEATURES = [
 
 TARGET = "Close"
 
+FEEDBACK_COLUMNS = [
+    "Date_Time", "Name", "Email",
+    "Rating", "Category", "Feedback"
+]
+
 # ============================================================
 # CUSTOM CSS
 # ============================================================
@@ -113,6 +118,63 @@ h1, h2, h3 {
 """, unsafe_allow_html=True)
 
 # ============================================================
+# FEEDBACK CSV LOADER
+# ============================================================
+
+def load_feedback_data():
+
+    if not FEEDBACK_PATH.exists():
+        return pd.DataFrame(columns=FEEDBACK_COLUMNS)
+
+    records = []
+
+    with FEEDBACK_PATH.open(
+        "r", newline="", encoding="utf-8-sig"
+    ) as file:
+
+        reader = csv.reader(file)
+        header = next(reader, [])
+
+        for row in reader:
+
+            if not row:
+                continue
+
+            if len(row) > len(header) and header:
+                row = row[:len(header)-1] + [
+                    ",".join(row[len(header)-1:])
+                ]
+
+            row = row[:len(header)] + [
+                ""
+            ] * max(0, len(header) - len(row))
+
+            record = dict(zip(header, row))
+
+            records.append({
+                "Date_Time": record.get(
+                    "Date_Time",
+                    record.get("submitted_at_utc", "")
+                ),
+                "Name": record.get("Name", ""),
+                "Email": record.get("Email", ""),
+                "Rating": record.get(
+                    "Rating", record.get("rating", "")
+                ),
+                "Category": record.get(
+                    "Category", record.get("category", "")
+                ),
+                "Feedback": record.get(
+                    "Feedback", record.get("comment", "")
+                )
+            })
+
+    return pd.DataFrame(
+        records,
+        columns=FEEDBACK_COLUMNS
+    )
+
+# ============================================================
 # LOAD HISTORICAL DATASET
 # ============================================================
 
@@ -172,7 +234,9 @@ def load_stock_data():
     ).sort_values("Date").reset_index(drop=True)
 
     if data.empty:
-        raise ValueError("Dataset contains no usable rows.")
+        raise ValueError(
+            "Dataset contains no usable rows."
+        )
 
     return data
 
@@ -328,10 +392,7 @@ st.sidebar.divider()
 
 col1, col2, col3, col4 = st.columns(4)
 
-col1.metric(
-    "Total Records",
-    len(df)
-)
+col1.metric("Total Records", len(df))
 
 col2.metric(
     "Latest Close",
@@ -608,7 +669,7 @@ st.download_button(
 )
 
 # ============================================================
-# USER FEEDBACK SYSTEM - CSV STORAGE
+# USER FEEDBACK SYSTEM
 # ============================================================
 
 st.divider()
@@ -686,23 +747,23 @@ if submitted:
 
         try:
 
-            file_exists = FEEDBACK_PATH.exists()
+            old_feedback = load_feedback_data()
 
-            with FEEDBACK_PATH.open(
-                "a",
-                newline="",
+            new_feedback = pd.DataFrame(
+                [feedback_row],
+                columns=FEEDBACK_COLUMNS
+            )
+
+            all_feedback = pd.concat(
+                [old_feedback, new_feedback],
+                ignore_index=True
+            )
+
+            all_feedback.to_csv(
+                FEEDBACK_PATH,
+                index=False,
                 encoding="utf-8"
-            ) as file:
-
-                writer = csv.DictWriter(
-                    file,
-                    fieldnames=feedback_row.keys()
-                )
-
-                if not file_exists:
-                    writer.writeheader()
-
-                writer.writerow(feedback_row)
+            )
 
             st.success(
                 "Thank you! Your feedback has been submitted."
@@ -749,74 +810,59 @@ else:
 
             st.success("Admin login successful!")
 
-            if FEEDBACK_PATH.exists():
+            try:
 
-                try:
+                feedback_df = load_feedback_data()
 
-                    feedback_df = pd.read_csv(
-                        FEEDBACK_PATH
+                if not feedback_df.empty:
+
+                    avg_rating = pd.to_numeric(
+                        feedback_df["Rating"],
+                        errors="coerce"
+                    ).mean()
+
+                    a1, a2 = st.columns(2)
+
+                    a1.metric(
+                        "Total Feedback",
+                        len(feedback_df)
                     )
 
-                    if not feedback_df.empty:
-
-                        avg_rating = pd.to_numeric(
-                            feedback_df["Rating"],
-                            errors="coerce"
-                        ).mean()
-
-                        a1, a2 = st.columns(2)
-
-                        a1.metric(
-                            "Total Feedback",
-                            len(feedback_df)
+                    a2.metric(
+                        "Average Rating",
+                        (
+                            f"{avg_rating:.2f} / 5"
+                            if pd.notna(avg_rating)
+                            else "N/A"
                         )
-
-                        a2.metric(
-                            "Average Rating",
-                            (
-                                f"{avg_rating:.2f} / 5"
-                                if pd.notna(avg_rating)
-                                else "N/A"
-                            )
-                        )
-
-                        st.subheader(
-                            "All User Feedback"
-                        )
-
-                        st.dataframe(
-                            feedback_df.sort_values(
-                                "Date_Time",
-                                ascending=False
-                            ),
-                            use_container_width=True
-                        )
-
-                        st.download_button(
-                            "📥 Download Feedback CSV",
-                            data=feedback_df.to_csv(
-                                index=False
-                            ).encode("utf-8"),
-                            file_name="user_feedback.csv",
-                            mime="text/csv"
-                        )
-
-                    else:
-
-                        st.info(
-                            "No feedback submitted yet."
-                        )
-
-                except Exception as e:
-
-                    st.error(
-                        f"Could not read feedback: {e}"
                     )
 
-            else:
+                    st.subheader("All User Feedback")
 
-                st.info(
-                    "No feedback submitted yet."
+                    st.dataframe(
+                        feedback_df,
+                        use_container_width=True
+                    )
+
+                    st.download_button(
+                        "📥 Download Feedback CSV",
+                        data=feedback_df.to_csv(
+                            index=False
+                        ).encode("utf-8"),
+                        file_name="SmartStock_Feedback.csv",
+                        mime="text/csv"
+                    )
+
+                else:
+
+                    st.info(
+                        "No feedback submitted yet."
+                    )
+
+            except Exception as e:
+
+                st.error(
+                    f"Could not read feedback: {e}"
                 )
 
         else:
@@ -836,6 +882,4 @@ st.caption(
 
 st.caption(
     "Feedback is stored in a local CSV file. "
-    "Streamlit Cloud does not guarantee that local files "
-    "will persist across restarts or redeployments."
-)
+    "Streamlit Cloud does not guarante
